@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Fashimi</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8'/><path d='M11 24V8h11M11 16h8' fill='none' stroke='white' stroke-width='4'/></svg>">
+<link rel="stylesheet" href="/static/app.css">
+<script type="module" src="/static/app.js"></script>
+</head>
+<body>
+<div class="stage">
+  <div class="phone"><div class="screen" id="screen" aria-label="Fashimi app"></div></div>
+  <aside class="engine" aria-label="What the backend is doing">
+    <h1>Behind the app</h1>
+    <p id="models"></p>
+    <section id="scores" hidden><h2>Why this outfit</h2><div id="signals"></div></section>
+    <section><h2>Jobs</h2><div id="jobs"></div></section>
+    <section><h2>Requests</h2><ul class="calls" id="calls"></ul></section>
+    <section><h2>More</h2><p><a href="/docs" target="_blank" rel="noopener">API reference</a> and <a href="/dashboard" target="_blank" rel="noopener">operations dashboard</a></p></section>
+  </aside>
+</div>
+</body>
+</html>

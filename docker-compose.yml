@@ -1,0 +1,36 @@
+# docker compose up  ->  http://localhost:8000
+services:
+  db:
+    image: postgres:16-alpine
+    environment: { POSTGRES_USER: fashimi, POSTGRES_PASSWORD: fashimi, POSTGRES_DB: fashimi }
+    volumes: [db:/var/lib/postgresql/data]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U fashimi"], interval: 2s, timeout: 3s, retries: 30 }
+
+  api:
+    build: .
+    command: fashimi serve --host 0.0.0.0 --demo
+    env_file: [{ path: .env, required: false }]
+    environment: &app
+      FASHIMI_DATABASE_URL: postgresql://fashimi:fashimi@db:5432/fashimi
+      FASHIMI_STORAGE_DIR: /data
+      FASHIMI_RUN_WORKER: "false"
+    ports: ["127.0.0.1:8000:8000"]
+    volumes: [files:/data]
+    depends_on: { db: { condition: service_healthy } }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/health-check')"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 60s
+
+  # Renders run here. Scale it on its own: docker compose up --scale worker=3
+  worker:
+    build: .
+    command: fashimi worker
+    env_file: [{ path: .env, required: false }]
+    environment: *app
+    volumes: [files:/data]
+    depends_on: { api: { condition: service_healthy } }
+
+volumes: { db: {}, files: {} }

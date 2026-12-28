@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fashimi operations</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8'/><path d='M11 24V8h11M11 16h8' fill='none' stroke='white' stroke-width='4'/></svg>">
+<link rel="stylesheet" href="/static/dashboard.css">
+<script type="module" src="/static/dashboard.js"></script>
+</head>
+<body>
+<header class="bar"><strong>FASHIMI</strong> <span>Operations</span></header>
+<form id="login" class="sheet login" hidden>
+  <h2>Sign in to operations</h2>
+  <label>Email<input name="username" type="email" autocomplete="username" required></label>
+  <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+  <div><button class="primary">Sign in</button> <button class="link" type="button" id="demo" hidden>Use the demo admin</button></div>
+  <p class="bad" role="alert" id="problem"></p>
+</form>
+<main id="board" class="board" hidden>
+  <div class="head"><h2 id="headline"></h2>
+    <label class="range">Period <select id="range"><option value="13">2 weeks</option><option value="27">4 weeks</option><option value="55" selected>8 weeks</option></select></label></div>
+  <section class="wide"><h3>People per day</h3><div id="people" class="chart"></div></section>
+  <section><h3>Garments scanned</h3><div id="items" class="chart small"></div></section>
+  <section><h3>Looks rendered</h3><div id="try_ons" class="chart small"></div></section>
+  <section><h3>Messages to FIA</h3><div id="messages" class="chart small"></div></section>
+  <section class="wide"><h3>Who comes back</h3><p class="soft">Share of each week's new users who were active again, by weeks since joining</p><div class="scroll"><table id="retention"></table></div></section>
+  <section class="wide"><h3>Render pipeline, last 30 days</h3><div class="scroll"><table id="pipeline"></table></div></section>
+  <section class="wide"><div class="head"><h3>Users</h3><form id="find" class="ask"><input name="q" type="text" placeholder="Email or username" aria-label="Search users"><button class="quiet">Search</button></form></div>
+    <div class="scroll"><table id="users"></table></div><p id="pages"></p></section>
+</main>
+<div id="tip" class="tip" hidden></div>
+</body>
+</html>

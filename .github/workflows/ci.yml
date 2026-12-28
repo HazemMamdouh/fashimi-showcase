@@ -1,0 +1,27 @@
+name: CI
+on: [push, pull_request]
+permissions: { contents: read }
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env: { POSTGRES_USER: fashimi, POSTGRES_PASSWORD: fashimi, POSTGRES_DB: fashimi }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U fashimi" --health-interval 2s --health-retries 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13", cache: pip }
+      - run: pip install -e ".[dev]"
+      - uses: actions/cache@v4
+        with: { path: ~/.cache/huggingface, key: fashion-clip-44f4c65 }
+      - run: ruff check . && ruff format --check .
+      - run: pytest -q
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose up --build --wait
+      - run: curl --fail localhost:8000/health-check
