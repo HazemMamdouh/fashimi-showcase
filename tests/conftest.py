@@ -10,7 +10,7 @@ import psycopg
 import pytest
 from psycopg.conninfo import conninfo_to_dict, make_conninfo
 
-SERVER = os.environ.get("FASHIMI_TEST_DATABASE_URL", "postgresql://fashimi:fashimi@localhost:5432/fashimi")
+SERVER = os.environ.get("FASHIMI_TEST_DATABASE_URL", "postgresql://fashimi:fashimi@localhost:5433/fashimi")
 NAME = f"fashimi_test_{uuid.uuid4().hex[:8]}"
 for key in [k for k in os.environ if k.startswith("FASHIMI_")]:
     del os.environ[key]

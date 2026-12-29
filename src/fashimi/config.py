@@ -20,7 +20,7 @@ class Settings(BaseSettings):
     run_worker: bool = True
     worker_threads: int = 2
 
-    database_url: str = "postgresql://fashimi:fashimi@localhost:5432/fashimi"
+    database_url: str = "postgresql://fashimi:fashimi@localhost:5433/fashimi"
     public_url: str = "http://localhost:8000"
 
     jwt_secret: SecretStr = SecretStr(LOCAL_SECRET)
