@@ -40,7 +40,7 @@ Hosted models cost money per call. A photo with four garments makes one vision c
 <details><summary>Without Docker</summary>
 
 ```bash
-make install   # Python 3.11 or newer
+make install   # fetches Python 3.12 and locked packages, about a minute
 make db        # or point FASHIMI_DATABASE_URL at your own PostgreSQL 14+
 make run       # downloads FashionCLIP once, about 160 MB
 ```

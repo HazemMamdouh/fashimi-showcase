@@ -12,13 +12,11 @@ jobs:
         options: --health-cmd "pg_isready -U fashimi" --health-interval 2s --health-retries 30
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: { python-version: "3.13", cache: pip }
-      - run: pip install -e ".[dev]"
+      - run: make install
       - uses: actions/cache@v4
         with: { path: ~/.cache/huggingface, key: fashion-clip-44f4c65 }
-      - run: ruff check . && ruff format --check .
-      - run: pytest -q
+      - run: make lint
+      - run: make test
   image:
     runs-on: ubuntu-latest
     steps:

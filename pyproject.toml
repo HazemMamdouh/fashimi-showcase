@@ -7,7 +7,7 @@ name = "fashimi"
 version = "1.0.0"
 description = "Backend of an AI fashion app: digital closet, avatar, virtual try-on and stylist"
 readme = "README.md"
-requires-python = ">=3.11"
+requires-python = ">=3.11,<3.14"
 dependencies = [
     "fastapi>=0.115",
     "uvicorn[standard]>=0.30",
@@ -40,6 +40,20 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 fashimi = ["migrations/*.sql", "web/*", "web/fonts/*"]
+
+[tool.uv]
+# The newest releases of these have no ready-made build for Intel Macs, or only for the latest macOS.
+constraint-dependencies = [
+    "onnxruntime<1.24; sys_platform == 'darwin' and platform_machine == 'x86_64'",
+    "opencv-python-headless<4.12; sys_platform == 'darwin' and platform_machine == 'x86_64'",
+    "bcrypt<5.1; sys_platform == 'darwin' and platform_machine == 'x86_64'",
+    "cryptography<49; sys_platform == 'darwin' and platform_machine == 'x86_64'",
+]
+required-environments = [
+    "sys_platform == 'darwin' and platform_machine == 'x86_64'",
+    "sys_platform == 'darwin' and platform_machine == 'arm64'",
+    "sys_platform == 'linux' and platform_machine == 'x86_64'",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
