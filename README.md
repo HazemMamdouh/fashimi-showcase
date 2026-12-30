@@ -1,6 +1,6 @@
 # Fashimi
 
-The backend of an AI fashion app. You photograph the clothes you own, see them on your own avatar, and ask an AI stylist what to wear.
+The backend of an AI fashion app. You photograph the clothes you own or you wish, see them on your own avatar, and ask an AI stylist what to wear.
 
 ![Three try-ons on one avatar. Two outfits are picked by hand, and the third is suggested in the chat.](docs/media/preview.gif)
 
