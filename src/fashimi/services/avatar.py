@@ -202,7 +202,7 @@ def start_try_on(user_id: int, item_ids: list[int], pose: str = "suggested") -> 
     wanted = sorted(set(item_ids))
     if pose != "suggested" and pose not in poses.BY_ID:
         raise HTTPException(422, "Unknown pose.")
-    get_stylist(), get_image_model("try_on")
+    _, model = get_stylist(), get_image_model("try_on")
     try:
         with transaction() as conn:
             _profile(conn, user_id)
@@ -221,6 +221,8 @@ def start_try_on(user_id: int, item_ids: list[int], pose: str = "suggested") -> 
                 raise HTTPException(404, "Some of these garments are not in your closet.")
             if not policy.is_complete(items):
                 raise HTTPException(422, "An outfit needs a top and a bottom, or a one-piece.")
+            if any(i["type"] in getattr(model, "not_worn", ()) for i in items):
+                raise HTTPException(422, "Underwear and swimwear stay in the closet: they are not used in a try-on.")
             if any(i["preview_status"] != "Completed" for i in items):
                 raise HTTPException(409, "One of these garments has no picture yet.")
             if hit := _find_render(conn, user_id, avatar["try_on_id"], wanted, pose):
@@ -281,7 +283,10 @@ def _run_try_on(job: Job) -> Finish:
         {k: i[k] for k in ("id", "name", "type", "color", "style", "occasion", "description")} for i in ordered
     ]
     direction = stylist.direct_look(profile, described)
-    if chosen := poses.BY_ID.get(look["pose"]):
+    chosen = poses.BY_ID.get(look["pose"])
+    if chosen is None and getattr(model, "fixed_poses", False):
+        chosen = poses.suggest(direction.occasion)
+    if chosen:
         direction = direction.model_copy(update={"pose": chosen.instruction})
     job.stage("Name the look, pick the pose", stylist.name)
     drawn = model.render_try_on(TryOnBrief(avatar, pictures, direction))

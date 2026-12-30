@@ -52,14 +52,16 @@ A model call may run twice after a crash. Its result is applied once.
 - `StylistModel` covers language and vision: finding the garments in a photo, checking a selfie, naming a look, chat, persona.
 - `ImageModel` covers pictures: `render_garment`, `render_avatar`, `render_try_on`.
 
-Each role has its own setting, and `auto` picks the first provider that has a key.
+Each role has its own setting, and `auto` picks the first provider that is connected. Open models come first, when their addresses are set.
 
 | Role | Setting | `auto` prefers |
 |---|---|---|
-| Reading photos, chat | `FASHIMI_STYLIST_PROVIDER` | OpenAI |
-| One picture per garment | `FASHIMI_GARMENT_PROVIDER` | OpenAI |
-| Avatar | `FASHIMI_AVATAR_PROVIDER` | Gemini |
-| Try-on | `FASHIMI_TRY_ON_PROVIDER` | Gemini |
+| Reading photos, chat | `FASHIMI_STYLIST_PROVIDER` | open, OpenAI, Gemini |
+| One picture per garment | `FASHIMI_GARMENT_PROVIDER` | open, OpenAI, Gemini |
+| Avatar | `FASHIMI_AVATAR_PROVIDER` | open, Gemini, OpenAI |
+| Try-on | `FASHIMI_TRY_ON_PROVIDER` | open, Gemini, OpenAI |
+
+Open models run outside the backend: Qwen3-VL behind any OpenAI-compatible address, and FLUX.2 klein in the image server in `gpu/`. The backend stays small and needs no GPU library. The image server takes tasks instead of prompts, for the reasons in [open models](open-models.md). Qwen's answers are constrained to the JSON schema while it writes them, and then validated like any other answer.
 
 The three picture roles also accept `inhouse`, which loads a class from a private package named in `FASHIMI_INHOUSE_MODEL`. Without any key the API still starts. Calls that need a model answer 503 with the missing setting, and nothing is charged.
 

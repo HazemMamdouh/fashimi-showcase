@@ -16,7 +16,7 @@ from psycopg import errors
 from pydantic import BaseModel, EmailStr, Field, model_validator
 
 from .. import mail
-from ..ai.base import NotConfigured, ProviderError
+from ..ai.base import ProviderError
 from ..ai.factory import get_stylist
 from ..config import get_settings
 from ..db import Conn, transaction
@@ -564,15 +564,19 @@ def upload_image(
     field: Annotated[Shot, Form()], image: Annotated[UploadFile, File()], user_id: UserId
 ) -> dict[str, str]:
     picture = on_white(read_upload(image))
-    face_visible = True
     if field != "profile":
-        # Phones do not always write EXIF. When no model can answer, the photo is accepted as it is.
-        with contextlib.suppress(ProviderError, NotConfigured):
+        # Phones do not always write EXIF, so the model also says which way is up. Without a check, no avatar.
+        try:
             check = get_stylist().check_photo(picture)
-            picture = picture.rotate(-check.rotate_clockwise, expand=True)
-            face_visible = check.face_visible
-    if field == "faceshot" and not face_visible:
-        raise HTTPException(422, "We could not see your face. Look at the camera, in good light, and move closer.")
+        except ProviderError as exc:
+            raise HTTPException(502, "Could not check the photo. Try again.") from exc
+        picture = picture.rotate(-check.rotate_clockwise, expand=True)
+        if field == "faceshot" and not check.face_visible:
+            raise HTTPException(422, "We could not see your face. Look at the camera, in good light, and move closer.")
+        if not check.appears_adult:
+            raise HTTPException(
+                422, "Avatars are for adults only, and this photo did not look like one. Try another photo."
+            )
     key = f"{user_id}/shots/{field}_{time.time_ns()}.jpg"  # a new key each time: old renders keep their source
     get_storage().put(key, to_jpeg(picture, 1536))
     column = SHOT_COLUMN[field]

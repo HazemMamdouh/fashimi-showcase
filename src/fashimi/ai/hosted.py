@@ -40,17 +40,19 @@ class HostedStylist:
     """Subclasses implement `_complete`."""
 
     name = "hosted"
+    image_side = 1536  # the longest side of a photo sent to the model
 
-    def _complete(self, prompt: str, images: list[bytes], as_json: bool) -> str:
+    def _complete(self, prompt: str, images: list[bytes], schema: dict[str, Any] | None) -> str:
         raise NotImplementedError
 
     def _ask(self, prompt: str, schema: type[T] | Any, images: list[bytes] | None = None) -> T:
         """One question, one validated answer. A malformed answer gets one repair attempt."""
         adapter: TypeAdapter[T] = TypeAdapter(schema)
-        full = f"{prompt}\n\nAnswer with JSON only, matching this schema:\n{json.dumps(adapter.json_schema())}"
+        shape = adapter.json_schema()
+        full = f"{prompt}\n\nAnswer with JSON only, matching this schema:\n{json.dumps(shape)}"
         complaint = ""
         for _ in range(2):
-            text = self._complete(full + complaint, images or [], True)
+            text = self._complete(full + complaint, images or [], shape)
             try:
                 return adapter.validate_python(parse_json(text))
             except (ValueError, ValidationError) as exc:
@@ -62,7 +64,7 @@ class HostedStylist:
         class Answer(BaseModel):
             garments: list[GarmentAnalysis] = Field(max_length=12)
 
-        return self._ask(prompts.GARMENTS, Answer, [to_jpeg(photo, 1536)]).garments
+        return self._ask(prompts.GARMENTS, Answer, [to_jpeg(photo, self.image_side)]).garments
 
     def check_photo(self, photo: Image.Image) -> PhotoCheck:
         return self._ask(prompts.PHOTO_CHECK, PhotoCheck, [to_jpeg(photo, 768)])
@@ -71,7 +73,7 @@ class HostedStylist:
         return self._ask(prompts.look(profile, items), LookDirection)
 
     def present_outfit(self, message: str, items: list[dict[str, Any]], rationale: str) -> str:
-        return self._complete(prompts.present(message, items, rationale), [], False).strip()[:1500]
+        return self._complete(prompts.present(message, items, rationale), [], None).strip()[:1500]
 
     def build_persona(self, profile: dict[str, Any], closet: list[dict[str, Any]], chat: list[str]) -> Persona:
         return self._ask(prompts.persona(profile, closet, chat), Persona)
@@ -155,12 +157,12 @@ class OpenAIStylist(HostedStylist):
     def __init__(self, settings: Settings, client: Any = None) -> None:
         self.client, self.model = client or _openai(settings), settings.openai_text_model
 
-    def _complete(self, prompt: str, images: list[bytes], as_json: bool) -> str:
+    def _complete(self, prompt: str, images: list[bytes], schema: dict[str, Any] | None) -> str:
         content: list[dict[str, Any]] = [{"type": "input_text", "text": prompt}]
         for image in images:
             data = base64.b64encode(image).decode()
             content.append({"type": "input_image", "image_url": f"data:image/jpeg;base64,{data}", "detail": "auto"})
-        extra = {"text": {"format": {"type": "json_object"}}} if as_json else {}
+        extra = {"text": {"format": {"type": "json_object"}}} if schema else {}
         response = _guard(
             self.name,
             lambda: self.client.responses.create(
@@ -210,13 +212,13 @@ class GeminiStylist(HostedStylist):
     def __init__(self, settings: Settings, client: Any = None) -> None:
         self.client, self.model = client or _gemini(settings), settings.gemini_text_model
 
-    def _complete(self, prompt: str, images: list[bytes], as_json: bool) -> str:
+    def _complete(self, prompt: str, images: list[bytes], schema: dict[str, Any] | None) -> str:
         from google.genai import types
 
         contents: list[Any] = [types.Part.from_bytes(data=i, mime_type="image/jpeg") for i in images]
         contents.append(types.Part.from_text(text=prompt))
         config = types.GenerateContentConfig(
-            system_instruction=prompts.STYLIST, response_mime_type="application/json" if as_json else None
+            system_instruction=prompts.STYLIST, response_mime_type="application/json" if schema else None
         )
         response = _guard(
             self.name,

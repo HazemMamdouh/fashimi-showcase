@@ -80,7 +80,7 @@ function selfie(info, next, head, prev) {
     await next("Selfie saved");
   }) }, has ? "Continue" : "Open Camera");
   const tips = [["glasses", "Take off your glasses or hat."], ["person", "Look straight into the camera, with a neutral face."], ["sun", "Stand in good light, with nothing behind you."]];
-  return page(head, prev, el("div", {}, el("p", { class: "ask" }, "Take a selfie"), frame, el("p", { style: "text-align:center;margin:-10px 0 14px" }, "Tap the frame to choose a photo"),
+  return page(head, prev, el("div", {}, el("p", { class: "ask" }, "Take a selfie"), frame, el("p", { style: "text-align:center;margin:-10px 0 14px" }, "Tap the frame to choose a photo. Only use a photo of yourself."),
     el("ul", { class: "tips" }, tips.map(([glyph, text]) => el("li", {}, icon(glyph), text)))), main);
 }
 

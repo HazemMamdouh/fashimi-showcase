@@ -4,7 +4,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import SecretStr, model_validator
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 LOCAL_SECRET = "local-development-only-secret-change-me"  # noqa: S105
@@ -38,12 +38,12 @@ class Settings(BaseSettings):
     smtp_user: str = ""
     smtp_password: SecretStr = SecretStr("")
 
-    # auto: OpenAI understands photos and draws garments, Gemini draws the avatar and the try-on.
-    # With one key, that provider does everything.
-    stylist_provider: Literal["auto", "openai", "gemini"] = "auto"
-    garment_provider: Literal["auto", "openai", "gemini", "inhouse"] = "auto"
-    avatar_provider: Literal["auto", "openai", "gemini", "inhouse"] = "auto"
-    try_on_provider: Literal["auto", "openai", "gemini", "inhouse"] = "auto"
+    # auto: your own GPU when its addresses are set. Otherwise OpenAI understands photos and draws garments, and
+    # Gemini draws the avatar and the try-on. With one key, that provider does everything.
+    stylist_provider: Literal["auto", "open", "openai", "gemini"] = "auto"
+    garment_provider: Literal["auto", "open", "openai", "gemini", "inhouse"] = "auto"
+    avatar_provider: Literal["auto", "open", "openai", "gemini", "inhouse"] = "auto"
+    try_on_provider: Literal["auto", "open", "openai", "gemini", "inhouse"] = "auto"
     inhouse_model: str = ""  # package.module:ClassName, see ai/inhouse.py
     openai_api_key: SecretStr = SecretStr("")
     gemini_api_key: SecretStr = SecretStr("")
@@ -52,6 +52,11 @@ class Settings(BaseSettings):
     gemini_text_model: str = "gemini-3.8-flash"
     gemini_image_model: str = "gemini-3-pro-image"
     ai_timeout_seconds: int = 150
+    # Open models, see docs/open-models.md. Empty means not connected.
+    open_text_url: str = ""  # an OpenAI-compatible address, such as http://localhost:11434/v1 for Ollama
+    open_text_model: str = "qwen3-vl:8b-instruct"
+    open_image_url: str = ""  # the server in gpu/, such as http://localhost:8100
+    open_timeout_seconds: int = Field(200, le=205)  # a job makes two calls and must end within its lease
 
     @model_validator(mode="after")
     def _production_is_strict(self) -> "Settings":

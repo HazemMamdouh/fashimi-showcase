@@ -23,7 +23,7 @@ from typing import Any
 import psycopg
 from psycopg.types.json import Jsonb
 
-from .ai.base import NotConfigured
+from .ai.base import NotConfigured, Refused
 from .config import get_settings
 from .db import Conn, transaction
 
@@ -124,7 +124,7 @@ def process(job: Job, worker: str) -> None:
             conn.execute("UPDATE jobs SET status = 'done', finished_at = now() WHERE id = %s", (job.id,))
     except Exception as exc:
         log.warning("job %s (%s) attempt %s failed: %s", job.id, job.kind, job.attempts, exc)
-        retry = job.attempts < job.max_attempts and not isinstance(exc, PermanentError | NotConfigured)
+        retry = job.attempts < job.max_attempts and not isinstance(exc, PermanentError | NotConfigured | Refused)
         with transaction() as conn:
             if not _still_mine(conn, job, worker):
                 return

@@ -5,3 +5,5 @@ Any other use, including copying, redistribution and commercial use, needs writt
 
 The typefaces in src/fashimi/web/fonts are Roboto and Righteous, under the SIL Open Font License (see OFL.txt).
 The recommender downloads Marqo FashionCLIP (Apache-2.0). Its weights are not part of this repository.
+The optional open models are downloaded when you start them: Qwen3-VL, FLUX.2 klein 4B and the nudity check
+Falconsai/nsfw_image_detection, all Apache-2.0. Their weights are not part of this repository.

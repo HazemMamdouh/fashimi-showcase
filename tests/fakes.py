@@ -63,7 +63,7 @@ class FakeStylist:
         ]  # fmt: skip
 
     def check_photo(self, photo):
-        return PhotoCheck(face_visible=_near(_bands(photo)[0], FACE))
+        return PhotoCheck(face_visible=_near(_bands(photo)[0], FACE), appears_adult=True)
 
     def direct_look(self, profile, items):
         captions = [GarmentCaption(item_id=i["id"], caption=i["name"]) for i in items]

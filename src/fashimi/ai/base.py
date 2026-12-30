@@ -25,6 +25,10 @@ class NotConfigured(Exception):
     """No model is connected for this. The message tells the operator which setting is missing."""
 
 
+class Refused(Exception):
+    """A safety check refused the picture. Trying again would not help."""
+
+
 class GarmentAnalysis(BaseModel):
     name: str = Field(max_length=80)
     type: GarmentType
@@ -50,6 +54,7 @@ class PhotoCheck(BaseModel):
 
     rotate_clockwise: Literal[0, 90, 180, 270] = 0
     face_visible: bool
+    appears_adult: bool
 
 
 class GarmentCaption(BaseModel):

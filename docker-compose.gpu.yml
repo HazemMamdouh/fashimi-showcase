@@ -1,0 +1,48 @@
+# Open models on your own NVIDIA GPU, 24 GB or more (A10, L4, 3090, 4090). No API key.
+#   docker compose -f docker-compose.yml -f docker-compose.gpu.yml up --build
+# Needs the NVIDIA Container Toolkit. See docs/open-models.md.
+x-gpu: &gpu
+  resources: { reservations: { devices: [{ driver: nvidia, count: 1, capabilities: [gpu] }] } }
+x-open: &open
+  FASHIMI_OPEN_TEXT_URL: http://ollama:11434/v1
+  FASHIMI_OPEN_IMAGE_URL: http://flux:8100
+  FASHIMI_STYLIST_PROVIDER: open
+  FASHIMI_GARMENT_PROVIDER: open
+  FASHIMI_AVATAR_PROVIDER: open
+  FASHIMI_TRY_ON_PROVIDER: open
+  FASHIMI_WORKER_THREADS: "1"  # one GPU draws one picture at a time
+
+services:
+  ollama:
+    image: ollama/ollama
+    environment: { OLLAMA_CONTEXT_LENGTH: "8192", OLLAMA_NUM_PARALLEL: "1", OLLAMA_KEEP_ALIVE: "-1" }
+    volumes: [ollama:/root/.ollama]
+    deploy: *gpu
+    healthcheck: { test: ["CMD", "ollama", "list"], interval: 5s, timeout: 5s, retries: 20 }
+
+  # Downloads the language and vision model once, then exits.
+  ollama-model:
+    image: ollama/ollama
+    environment: { OLLAMA_HOST: "ollama:11434" }
+    entrypoint: ["ollama", "pull", "qwen3-vl:8b-instruct"]
+    depends_on: { ollama: { condition: service_healthy } }
+
+  flux:
+    build: gpu
+    environment: { FLUX_MODE: "${FLUX_MODE:-auto}" }
+    volumes: [flux:/models]
+    deploy: *gpu
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8100/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 1800s  # the first start downloads about 16 GB
+
+  api:
+    environment: *open
+    depends_on: { ollama-model: { condition: service_completed_successfully }, flux: { condition: service_healthy } }
+  worker:
+    environment: *open
+
+volumes: { ollama: {}, flux: {} }

@@ -6,12 +6,12 @@ from PIL import Image
 
 from fashimi import jobs
 from fashimi.ai import factory
-from fashimi.ai.base import ProviderError
+from fashimi.ai.base import PhotoCheck, ProviderError
 from fashimi.db import transaction
-from fashimi.services import avatar, closet
+from fashimi.services import avatar, closet, users
 
 from .conftest import work
-from .fakes import FakeImages, photo
+from .fakes import FakeImages, FakeStylist, photo
 
 OUTFIT = ("tee", "jeans", "sneakers")
 
@@ -275,3 +275,20 @@ def test_a_scan_of_someone_else_stays_theirs(person, other):
     [item] = person.ready("tee")
     assert other.call("GET", f"/closet/{item}/similar") == []
     assert uuid.UUID(person.call("POST", "/closet/fetch_closet")[0]["scan_id"])
+
+
+def test_a_selfie_needs_a_working_check_and_an_adult(person, monkeypatch):
+    class Doubt(FakeStylist):
+        def check_photo(self, photo):
+            return PhotoCheck(face_visible=True, appears_adult=False)
+
+    class Down(FakeStylist):
+        def check_photo(self, photo):
+            raise ProviderError("timeout")
+
+    monkeypatch.setattr(users, "get_stylist", Doubt)
+    assert "adults" in person.add_face(expect=422)["detail"]
+    monkeypatch.setattr(users, "get_stylist", Down)
+    person.add_face(expect=502)
+    monkeypatch.setattr(users, "get_stylist", factory.get_stylist)
+    person.add_face(expect=503)

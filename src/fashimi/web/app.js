@@ -230,6 +230,6 @@ state.health = await api("GET", "/health-check").catch(() => ({ models: {} }));
 const { stylist, garment, avatar, try_on } = state.health.models;
 document.getElementById("models").textContent = stylist && garment && avatar && try_on
   ? `${stylist} reads your photos and chats. ${garment} draws each garment. ${avatar} draws your avatar${avatar === try_on ? " and" : `, and ${try_on} draws`} the try-on. FashionCLIP and the policy pick outfits.`
-  : "No image or language model is connected yet. Add FASHIMI_OPENAI_API_KEY and FASHIMI_GEMINI_API_KEY to .env and restart.";
+  : "No image or language model is connected yet. Add your API keys to .env, or start the open models on a GPU, and restart.";
 engine();
 if (state.token) enter().catch(leave); else welcome();

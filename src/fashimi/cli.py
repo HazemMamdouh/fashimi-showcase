@@ -1,4 +1,4 @@
-"""fashimi serve | worker | models | migrate | seed | trends | purge | create-admin"""
+"""fashimi serve | worker | models | migrate | seed | trends | purge | create-admin | demo"""
 
 import argparse
 import getpass
@@ -25,9 +25,31 @@ def main() -> None:
     admin = commands.add_parser("create-admin", help="create a dashboard account")
     admin.add_argument("email")
     admin.add_argument("--role", default="Super Admin")
+    demo = commands.add_parser("demo", help="walk one person through a running server and save every picture")
+    demo.add_argument("--selfie", required=True, help="a photo of yourself")
+    demo.add_argument("--photo", required=True, action="append", help="a photo of clothes; can be repeated")
+    demo.add_argument("--name", required=True)
+    demo.add_argument("--birthdate", required=True, help="YYYY-MM-DD; the app is for adults")
+    demo.add_argument("--gender", required=True, choices=["female", "male", "other"])
+    demo.add_argument("--height", required=True, type=float, help="cm")
+    demo.add_argument("--weight", required=True, type=float, help="kg")
+    demo.add_argument("--sizes", default="UK", choices=["UK", "EU", "US"])
+    for size in ("top", "bottom", "shoes"):
+        demo.add_argument(f"--{size}", required=True, help="size label")
+    demo.add_argument("--jacket")
+    demo.add_argument("--occasion", default="Everyday")
+    demo.add_argument("--temperature", type=int)
+    demo.add_argument("--pose", default="suggested")
+    demo.add_argument("--url", default="http://localhost:8000")
+    demo.add_argument("--out", default="results")
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     logging.getLogger("httpx").setLevel(logging.WARNING)
+
+    if args.command == "demo":
+        from .demo.run import run
+
+        return run(args)
 
     from . import db
 

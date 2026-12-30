@@ -25,9 +25,23 @@ GARMENTS = (
     "and construction details. For footwear, ask for one pair."
 )
 
+# For small open models: fewer fields, one thing at a time.
+GARMENTS_SHORT = (
+    "List every garment, pair of shoes, bag and accessory in this photo, one entry each. A jacket and the shirt under "
+    "it are two entries. Do not list the same item twice, and do not invent items. "
+    "name: colour and kind, two to four words. "
+    "type: top for shirts and sweaters, outerwear for jackets, blazers and coats, bottom for trousers and skirts, "
+    "one_piece for dresses, footwear for shoes, accessory for bags, belts, scarves and jewellery. "
+    "color_hex: its main colour, like #1a2b3c. "
+    "pattern_and_details: pattern with its colours, buttons, pockets, collar, sleeve length, logo. "
+    "description: one sentence on the cut and fabric of this item alone, without the person or the other clothes. "
+    "brand: 'unknown' unless a logo is readable. event, style and occasion: one or two words each."
+)
+
 PHOTO_CHECK = (
     "rotate_clockwise is how many degrees this photo must be turned clockwise so that the person is upright. "
-    "face_visible is true only when it shows one real person whose face is clearly visible and sharp."
+    "face_visible is true only when it shows one real person whose face is clearly visible and sharp. "
+    "appears_adult is false when the person could be under 18, or when you are unsure."
 )
 
 NEUTRAL_POSE = "standing relaxed and facing the camera, arms slightly away from the body"
