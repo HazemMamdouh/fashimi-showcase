@@ -9,7 +9,7 @@ import base64
 import io
 import json
 import re
-from typing import Any
+from typing import Any, Literal
 
 import httpx
 from PIL import Image
@@ -19,7 +19,7 @@ from ..config import Settings
 from ..imaging.uploads import to_jpeg
 from ..recommender import poses
 from . import prompts
-from .base import AvatarBrief, GarmentAnalysis, GarmentType, PhotoCheck, ProviderError, Refused, TryOnBrief, Weather
+from .base import AvatarBrief, GarmentAnalysis, PhotoCheck, ProviderError, Refused, TryOnBrief, Weather
 from .hosted import HostedStylist, _guard, _png_on_white
 
 DROPPED = {"minLength", "pattern", "title", "default", "description"}
@@ -44,7 +44,10 @@ class SeenGarment(BaseModel):
     """What a small model is asked about each garment. FLUX draws from the photo, so no drawing instruction."""
 
     name: str = Field(max_length=50)
-    type: GarmentType
+    # Without the overlapping kinds: "activewear" says nothing about top or bottom.
+    type: Literal[
+        "top", "bottom", "one_piece", "outerwear", "footwear", "headwear", "accessory", "innerwear", "swimwear"
+    ]
     color: str = Field(max_length=40)
     color_hex: str = Field(max_length=7)
     pattern_and_details: str = Field(max_length=160)
@@ -69,6 +72,11 @@ class SeenPhoto(BaseModel):
     garments: list[SeenGarment] = Field(max_length=8)
 
 
+class SingleItem(BaseModel):
+    is_wearable: bool
+    item: SeenGarment
+
+
 class OpenStylist(HostedStylist):
     name = "qwen"
     image_side = 1280
@@ -83,6 +91,10 @@ class OpenStylist(HostedStylist):
 
     def find_garments(self, photo: Image.Image) -> list[GarmentAnalysis]:
         seen = self._ask(prompts.GARMENTS_SHORT, SeenPhoto, [to_jpeg(photo, self.image_side)])
+        if not seen.garments:
+            # Asked for a list, a small model often overlooks a photo of one pair of shoes. Asked directly, it sees them.
+            single = self._ask(prompts.GARMENT_SINGLE, SingleItem, [to_jpeg(photo, self.image_side)])
+            return [single.item.analysis()] if single.is_wearable else []
         return [g.analysis() for g in seen.garments]
 
     def check_photo(self, photo: Image.Image) -> PhotoCheck:

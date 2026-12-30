@@ -5,6 +5,7 @@ import pytest
 from fashimi.ai.base import OutfitRequest
 from fashimi.recommender import policy, poses
 
+AXES = [[float(i == k) for i in range(512)] for k in (0, 1)]
 HEX = {"white": "#eeeeee", "red": "#d02020", "green": "#20b040", "navy": "#202a50"}
 
 
@@ -31,6 +32,23 @@ def test_dresses_for_the_occasion():
     assert best(closet, occasion="Work / Office").item_ids == [1, 3]
     closet[2]["formality"] = 0.1
     assert best(closet, occasion="Gym / Active").item_ids == [2, 3]
+
+
+def test_a_formal_event_gets_the_dress_jacket_and_dressy_accessories():
+    closet = [
+        garment(1, "top", formality=0.9), garment(2, "bottom", formality=0.9), garment(3, "outerwear", formality=0.95),
+        garment(4, "accessory", formality=0.95, embedding=AXES[0]), garment(5, "accessory", formality=0.1, embedding=AXES[1]),
+    ]  # fmt: skip
+    assert best(closet, occasion="Formal Event", temperature_c=20).item_ids == [1, 2, 3, 4]
+    assert 3 not in best(closet, occasion="Formal Event", temperature_c=33).item_ids
+
+
+def test_brands_keep_their_capitals():
+    closet = [
+        garment(1, "top") | {"name": "Black T-Shirt"},
+        garment(2, "bottom") | {"name": "Levis Jeans", "brand": "Levis"},
+    ]
+    assert "the black t-shirt and Levis Jeans" in best(closet).rationale
 
 
 def test_colours_that_clash_lose():

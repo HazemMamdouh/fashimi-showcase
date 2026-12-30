@@ -154,6 +154,30 @@ def test_qwen_answers_in_the_schema_it_was_given():
     assert "SeenGarment" in seen["response_format"]["json_schema"]["schema"]["$defs"]
 
 
+def test_an_empty_list_is_asked_again_as_one_item():
+    boot = {
+        "name": "brown boots", "type": "footwear", "color": "brown", "color_hex": "#604020", "description": "Boots.",
+        "pattern_and_details": "", "event": "e", "style": "s", "occasion": "o", "weather": "cold", "brand": "unknown",
+    }  # fmt: skip
+    answers = [
+        {"garments": []},
+        {"is_wearable": True, "item": boot},
+        {"garments": []},
+        {"is_wearable": False, "item": boot},
+    ]
+
+    def reply(request):
+        message = {"role": "assistant", "content": json.dumps(answers.pop(0))}
+        return httpx.Response(200, json={"choices": [{"index": 0, "message": message}]})
+
+    from openai import OpenAI
+
+    http = httpx.Client(transport=httpx.MockTransport(reply))
+    stylist = OpenStylist(SETTINGS, OpenAI(base_url="http://qwen/v1", api_key="x", http_client=http))
+    assert [g.name for g in stylist.find_garments(PICTURE)] == ["Brown boots"]
+    assert stylist.find_garments(PICTURE) == []
+
+
 def test_a_small_model_does_not_turn_an_upright_selfie():
     check = qwen({"rotate_clockwise": 90, "face_visible": True, "appears_adult": True}, {}).check_photo(PICTURE)
     assert (check.rotate_clockwise, check.face_visible) == (0, True)

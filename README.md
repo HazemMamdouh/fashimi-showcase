@@ -2,9 +2,15 @@
 
 The backend of an AI fashion app. You photograph the clothes you own, see them on your own avatar, and ask an AI stylist what to wear.
 
+![Three try-ons on one avatar. Two outfits are picked by hand, and the third is suggested in the chat.](docs/media/preview.gif)
+
+**Watch what happens behind every tap** (1:45, with sound): the requests, the SQL and the background jobs, next to the app.
+
+[![A frame of the video: the app on the left, and the transaction behind a try-on on the right](docs/media/behind-every-tap.jpg)](docs/media/behind-every-tap.mp4)
+
 I built the backend of this product: the API, the PostgreSQL schema, the render pipeline and the operations dashboard. This repository is a cleaned-up edition that anyone can run. A small web client with the screens of the mobile app shows the whole pipeline.
 
-> **What is not here.** The product's in-house models are private: the diffusion model that generates avatars, the try-on model, and the fine-tuned recommender. Their code and weights are not published. Hosted models (OpenAI, Gemini) or open models on your own GPU (Qwen3-VL, FLUX.2 klein), and an open-source recommender, take their place behind the same interfaces. No production data, user photo or credential is in this repository or its history.
+> **What is not here.** The product's in-house models are private: the diffusion model that generates avatars, the try-on model, and the fine-tuned recommender. Their code and weights are not published. Hosted models (OpenAI, Gemini) or open models on your own GPU (Qwen3-VL, FLUX.2 klein), and an open-source recommender, take their place behind the same interfaces. No production data, user photo or credential is in this repository or its history. The person in the preview is me.
 
 ## What it does
 
@@ -100,7 +106,7 @@ The photo costs one scan, however many garments it shows. It is refunded when no
 
 **The job queue survives crashes.** Workers hold leases. A dead worker's job moves to another one, and the first worker's late result is rejected. Failed renders are retried with backoff, then refunded. See [`jobs.py`](src/fashimi/jobs.py).
 
-**The recommender explains itself.** [`policy.py`](src/fashimi/recommender/policy.py) builds every wearable outfit in the closet, drops the ones that break a hard rule, and scores the rest on six signals: match with the request, your taste, formality, weather, colour and variety. The API returns each score with the outfit. The language model never chooses garments, so it cannot suggest one you do not own.
+**The recommender explains itself.** [`policy.py`](src/fashimi/recommender/policy.py) builds every wearable outfit in the closet, drops the ones that break a hard rule, and scores the rest on six signals: match with the request, your taste, formality, weather, colour and variety. Then it adds accessories that are as dressy as the occasion. The API returns each score with the outfit. The language model never chooses garments, so it cannot suggest one you do not own.
 
 **Model output is treated as untrusted input.** Every answer is validated against a schema and gets one repair attempt. Text from the database goes to the models as labelled data, never as instructions.
 
@@ -116,7 +122,7 @@ More: [open models](docs/open-models.md), [architecture](docs/architecture.md), 
 make test    # needs a PostgreSQL server; it creates and drops its own database
 ```
 
-90 tests run against a real PostgreSQL and the real recommender. They cover parallel double taps, quota races, crashed workers, refunds, size conversion, outfit rules, access between users and dashboard roles. The hosted models are replaced by stand-ins in these tests, and the real OpenAI and Gemini SDKs are tested against a local server. No test needs a key.
+93 tests run against a real PostgreSQL and the real recommender. They cover parallel double taps, quota races, crashed workers, refunds, size conversion, outfit rules, access between users and dashboard roles. The hosted models are replaced by stand-ins in these tests, and the real OpenAI and Gemini SDKs are tested against a local server. No test needs a key.
 
 ## Compared with production
 

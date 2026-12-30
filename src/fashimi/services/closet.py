@@ -191,7 +191,7 @@ def _run_preview(job: Job) -> Finish:
     model, garment = get_image_model("garment"), GarmentAnalysis(**job.payload["analysis"])
     drawn = model.render_garment(photo, garment)
     job.stage(f"Draw {garment.name.lower()}", model.name)
-    cut = matting.fit_canvas(matting.cut_out(drawn), *CARD)
+    cut = matting.present(drawn, *CARD)
     job.stage("Remove background")
     embedding, formality = vectorise(cut, row["type"])
     job.stage("Place in style space", "FashionCLIP")

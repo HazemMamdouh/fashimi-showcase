@@ -63,6 +63,22 @@ def cut_out(image: Image.Image) -> Image.Image:
     return result
 
 
+def on_plain_white(image: Image.Image) -> bool:
+    """A soft studio background, with its gradient and shadows, cannot be flood-filled without leaving patches."""
+    rgb = np.asarray(image.convert("RGB").resize((96, 96), Image.Resampling.BOX))
+    edge = np.concatenate([rgb[0], rgb[-1], rgb[:, 0], rgb[:, -1]])
+    return bool(np.median(edge.min(axis=1)) >= 249)
+
+
+def present(image: Image.Image, width: int, height: int) -> Image.Image:
+    """The picture as the app shows it: cut out when it stands on white, and otherwise the photo as it is."""
+    if image.mode == "RGBA" or on_plain_white(image):
+        return fit_canvas(cut_out(image), width, height)
+    photo = image.convert("RGB")
+    photo.thumbnail((width, height), Image.Resampling.LANCZOS)
+    return photo
+
+
 def trim(image: Image.Image) -> Image.Image:
     box = image.getchannel("A").point(lambda a: 255 if a > 8 else 0).getbbox()
     return image.crop(box) if box else image

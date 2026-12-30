@@ -135,7 +135,7 @@ def test_the_model_words_the_outfit_but_does_not_choose_it(models, api):
     assert (
         stylist.present_outfit("Office?", items, "It is right for the office.") == "Wear the navy blazer over the tee."
     )
-    assert "do not add or swap any" in json.dumps(api.seen[0][1])
+    assert "and no other" in json.dumps(api.seen[0][1])
 
 
 def test_the_avatar_gets_the_selfie_and_the_numbers(models, api):

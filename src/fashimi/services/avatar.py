@@ -29,7 +29,7 @@ from .users import image_response
 router = APIRouter(prefix="/avatar", tags=["avatar"])
 CANVAS = (1024, 1536)
 CLOSET_FIELDS = (
-    "id, name, type, color, color_hex, size, event, style, occasion, weather, description, tags, is_favorite, "
+    "id, name, brand, type, color, color_hex, size, event, style, occasion, weather, description, tags, is_favorite, "
     "formality, embedding"
 )
 LOOK_FIELDS = "try_on_id, kind, avatar_id, name, style, occasion, items_used, pose, direction->>'pose' AS pose_text, status, error, is_active, is_favorite, created_at"
@@ -165,8 +165,8 @@ def _run_avatar(job: Job) -> Finish:
     model = get_image_model("avatar")
     drawn = model.render_avatar(AvatarBrief(selfie, body, full_body))
     job.stage("Render avatar", model.name)
-    final = matting.fit_canvas(matting.cut_out(drawn), *CANVAS)
-    job.stage("Remove background")
+    final = matting.present(drawn, *CANVAS)
+    job.stage("Fit to the screen")
     key = f"{job.user_id}/looks/{job.subject_id}.png"
     get_storage().put(key, to_png(final))
     job.stage("Store image")
@@ -291,8 +291,8 @@ def _run_try_on(job: Job) -> Finish:
     job.stage("Name the look, pick the pose", stylist.name)
     drawn = model.render_try_on(TryOnBrief(avatar, pictures, direction))
     job.stage("Render try-on", model.name)
-    final = matting.fit_canvas(matting.cut_out(drawn), *CANVAS)
-    job.stage("Remove background")
+    final = matting.present(drawn, *CANVAS)
+    job.stage("Fit to the screen")
     key = f"{job.user_id}/looks/{job.subject_id}.png"
     get_storage().put(key, to_png(final))
     job.stage("Store image")

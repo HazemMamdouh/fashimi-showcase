@@ -10,7 +10,7 @@ fashion model (Marqo FashionCLIP) supplies the taste and this policy supplies th
 
 import itertools
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 import numpy as np
@@ -98,6 +98,13 @@ def _has(outfit: Outfit, kind: str) -> bool:
 
 
 Rule = Callable[[Outfit, OutfitRequest, set[str]], bool]
+DRESSY = 0.7
+
+
+def _dress_jacket(outfit: Outfit | list[Item]) -> bool:
+    return any(i["type"] == "outerwear" and _formality(i) >= DRESSY for i in outfit)
+
+
 RULES: dict[str, Rule] = {
     "no coat in the heat": lambda o, r, _: r.temperature_c is None or r.temperature_c < 25 or not _has(o, "outerwear"),
     "a coat in the cold, if there is one": lambda o, r, owned: (
@@ -106,6 +113,14 @@ RULES: dict[str, Rule] = {
     "nothing sporty at formal events": lambda o, r, _: r.occasion != "Formal Event" or min(map(_formality, o)) >= 0.28,
     "nothing formal at the gym": lambda o, r, _: r.occasion != "Gym / Active" or max(map(_formality, o)) <= 0.5,
     "shoes, if there are any": lambda o, _, owned: _has(o, "footwear") or "footwear" not in owned,
+    # A tuxedo without its jacket is half an outfit.
+    "a dress jacket when formal": lambda o, r, owned: (
+        r.occasion != "Formal Event"
+        or "dress jacket" not in owned
+        or _has(o, "one_piece")
+        or (r.temperature_c or 0) > 28
+        or _dress_jacket(o)
+    ),
 }
 
 
@@ -175,7 +190,13 @@ def _weather(outfit: Outfit, temperature: int | None) -> float:
         return 0.5
     target = next((w for limit, w in ((8, 5), (13, 4), (18, 3), (23, 2), (28, 1)) if temperature < limit), 0)
     clothes = [WARMTH[i.get("weather") or "mild"] for i in outfit if i["type"] not in ("footwear", "outerwear")]
-    coats = [max(0.5, WARMTH[i.get("weather") or "mild"] - 1) for i in outfit if i["type"] == "outerwear"]
+    coats = [
+        0.5
+        if _formality(i) >= DRESSY and i.get("weather") != "rainy"
+        else max(0.5, WARMTH[i.get("weather") or "mild"] - 1)
+        for i in outfit
+        if i["type"] == "outerwear"
+    ]
     return max(0.0, 1 - abs(sum(clothes) / len(clothes) + sum(coats) - target) / 4)
 
 
@@ -189,6 +210,8 @@ def _score(
     target = OCCASIONS[request.occasion].formality
     # The dressiest garment sets the tone: a blazer lifts a shirt and chinos.
     off_target = abs((sum(levels) / len(levels) + max(levels)) / 2 - target)
+    if request.occasion == "Formal Event":  # here every garment counts, and nothing is too dressy
+        off_target = max(0.0, target - sum(levels) / len(levels))
     ids = {i["id"] for i in outfit}
     overlap = max((len(ids & set(r)) / len(ids | set(r)) for r in taste.recent if r), default=0.0)
     colour, _ = harmony(outfit)
@@ -202,6 +225,23 @@ def _score(
         "colour": 0.7 * colour + 0.3 * mood,
         "novelty": 1 - overlap,
     }
+
+
+def finish(outfit: Outfit, closet: list[Item], request: OutfitRequest) -> Outfit:
+    """Adds up to three accessories that are as dressy as the occasion, and no two that look alike."""
+    goal = OCCASIONS[request.occasion].formality
+    near = [i for i in closet if i["type"] == "accessory" and abs(_formality(i) - goal) <= 0.25]
+    added: list[Item] = []
+    for item in sorted(near, key=lambda i: (abs(_formality(i) - goal), i["id"])):
+        vector = np.asarray(item.get("embedding") or [0.0], np.float32)
+        twin = any(
+            len(vector) == len(other.get("embedding") or [0.0])
+            and float(vector @ np.asarray(other.get("embedding") or [0.0])) > 0.93
+            for other in added
+        )
+        if not twin:
+            added.append(item)
+    return outfit + tuple(added[:3])
 
 
 # --- The recommender -------------------------------------------------------------------------------
@@ -224,12 +264,14 @@ def recommend(
     bases += [(d,) for d in slot({"one_piece"}, 14)]
     coats: list[Outfit] = [(), *((c,) for c in slot({"outerwear"}, 6))]
     shoes: list[Outfit] = [(), *((s,) for s in slot({"footwear"}, 6))]
-    owned = {i["type"] for i in closet}
+    owned = {i["type"] for i in closet} | ({"dress jacket"} if _dress_jacket(closet) else set())
     every = [b + c + s for b in bases for c in coats for s in shoes]
     allowed = [o for o in every if all(rule(o, request, owned) for rule in RULES.values())]
     # A closet too small for every rule still gets its best answer.
     candidates = allowed or every
 
+    if request.occasion == "Formal Event":  # a dress code counts double
+        weights = replace(weights, formality=weights.formality * 2)
     total = sum(vars(weights).values())
     ranked = []
     for outfit in candidates:
@@ -244,6 +286,7 @@ def recommend(
         if any(main & set(s.item_ids) for s in chosen):
             continue
         rounded = {k: round(v, 2) for k, v in parts.items()}
+        outfit = finish(outfit, closet, request)
         chosen.append(Suggestion(outfit, round(score, 3), rounded, explain(outfit, request, parts)))
         if len(chosen) == limit:
             break
@@ -251,7 +294,9 @@ def recommend(
 
 
 def _listing(items: list[Item]) -> str:
-    names = [i["name"][:1].lower() + i["name"][1:] for i in items]
+    # "Black Bow Tie" reads as "black bow tie", but a brand keeps its capitals.
+    branded = [str(i.get("brand") or "unknown").lower() in i["name"].lower() for i in items]
+    names = [i["name"] if b else i["name"].lower() for i, b in zip(items, branded, strict=True)]
     return _join(names)
 
 

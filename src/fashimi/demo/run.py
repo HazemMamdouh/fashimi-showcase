@@ -44,9 +44,10 @@ class Demo:
         target.write_bytes(self.call("GET", path).content)
         return target
 
-    def sign_up(self) -> None:
+    def sign_up(self, email: str | None = None, password: str | None = None) -> None:
         """A new local account. The confirmation email is read from the local mailbox."""
-        email, password = f"demo-{secrets.token_hex(4)}@example.com", secrets.token_urlsafe(14)
+        email = email or f"demo-{secrets.token_hex(4)}@example.com"
+        password = password or secrets.token_urlsafe(14)
         self.call("POST", "/create-user", json={"email": email, "password": password})
         mail = self.call("GET", "/dev/mailbox", params={"email": email})[0]
         link = urlsplit(mail["link"])

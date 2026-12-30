@@ -26,16 +26,22 @@ GARMENTS = (
 )
 
 # For small open models: fewer fields, one thing at a time.
-GARMENTS_SHORT = (
-    "List every garment, pair of shoes, bag and accessory in this photo, one entry each. A jacket and the shirt under "
-    "it are two entries. Do not list the same item twice, and do not invent items. "
+_FIELDS = (
     "name: colour and kind, two to four words. "
-    "type: top for shirts and sweaters, outerwear for jackets, blazers and coats, bottom for trousers and skirts, "
-    "one_piece for dresses, footwear for shoes, accessory for bags, belts, scarves and jewellery. "
+    "type: top for shirts and sweaters, outerwear for jackets, blazers and coats, bottom for trousers, shorts and "
+    "skirts, one_piece for dresses, footwear for shoes, accessory for bags, belts, ties, watches and jewellery. "
     "color_hex: its main colour, like #1a2b3c. "
     "pattern_and_details: pattern with its colours, buttons, pockets, collar, sleeve length, logo. "
     "description: one sentence on the cut and fabric of this item alone, without the person or the other clothes. "
     "brand: 'unknown' unless a logo is readable. event, style and occasion: one or two words each."
+)
+GARMENTS_SHORT = (
+    "List every garment, pair of shoes, bag and accessory in this photo, one entry each. A jacket and the shirt under "
+    f"it are two entries. Do not list the same item twice, and do not invent items. {_FIELDS}"
+)
+GARMENT_SINGLE = (
+    "Describe the main item in this photo. is_wearable is true when it is clothing, shoes or an accessory such as a "
+    f"bag, belt, tie or watch, and false for anything else. {_FIELDS}"
 )
 
 PHOTO_CHECK = (
@@ -66,7 +72,7 @@ def look(profile: dict[str, Any], items: list[dict[str, Any]]) -> str:
 def present(message: str, items: list[dict[str, Any]], rationale: str) -> str:
     return (
         "Our recommendation engine chose OUTFIT from the user's closet. Present it as your answer to MESSAGE in "
-        "at most 70 words. Name every garment, say how to wear them together, and do not add or swap any. "
+        "at most 70 words. Name every garment in it and no other, and say in one sentence how to wear them together. "
         "Answer in the language of the message, in plain text.\n"
         + as_data("MESSAGE", message)
         + "\n"

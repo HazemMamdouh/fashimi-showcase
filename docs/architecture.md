@@ -76,9 +76,10 @@ A size label means something different in every country. The charts are rows in 
 Production used a recommender fine-tuned in-house. Here, Marqo FashionCLIP (Apache-2.0, quantised, on the CPU) places every garment picture in one vector space with sentences such as "minimalist clothes for the office". `recommender/policy.py` does the rest:
 
 1. **Candidates.** Every top with every bottom, every one-piece, with and without a coat and shoes. Each slot keeps its most relevant garments, so a large closet stays fast.
-2. **Rules.** No coat in the heat, a coat in the cold, nothing sporty at a formal event, nothing formal at the gym, shoes when there are any. If a small closet cannot satisfy them all, it still gets its best answer.
+2. **Rules.** No coat in the heat, a coat in the cold, nothing sporty at a formal event, a dress jacket at a formal event when there is one, nothing formal at the gym, shoes when there are any. If a small closet cannot satisfy them all, it still gets its best answer.
 3. **Scores.** Six signals between 0 and 1 with fixed weights. They are returned with the outfit and stored with the recommendation.
 4. **Variety.** Up to three suggestions, each with a different main garment. Recent looks lose points.
+5. **Accessories.** Up to three that are as dressy as the occasion, and no two that look alike.
 
 The weights are chosen by hand and not learned: there is no public interaction data for this product. They are one dataclass, so replacing them with learned ones is a small change.
 
