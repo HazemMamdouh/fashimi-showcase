@@ -34,7 +34,7 @@ On an NVIDIA GPU with 24 GB, such as an A10:
 docker compose -f docker-compose.yml -f docker-compose.gpu.yml up --build
 ```
 
-Without a GPU, open [the Colab notebook](https://colab.research.google.com/github/HazemMamdouh/fashimi/blob/main/notebooks/fashimi_colab.ipynb), which runs the whole flow on a free T4. Both are explained in [open models](docs/open-models.md), with what to expect and the safety limits of the image server.
+Without a GPU, open [the Colab notebook](https://colab.research.google.com/github/HazemMamdouh/fashimi-showcase/blob/main/notebooks/fashimi_colab.ipynb), which runs the whole flow on a free T4. Both are explained in [open models](docs/open-models.md), with what to expect and the safety limits of the image server.
 
 ## Run it with hosted models
 
